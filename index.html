@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission SEC-4 : Protocole de Survie</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background-color: #050505;
+            color: #00ff00;
+            overflow-x: hidden;
+        }
+        
+        /* Effet d'écran cathodique (CRT) */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 3px 100%;
+            z-index: 50;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .crt-flicker {
+            animation: flicker 0.15s infinite;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.95; }
+            100% { opacity: 1; }
+        }
+
+        .terminal-box {
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.2), inset 0 0 15px rgba(0, 255, 0, 0.1);
+            border: 1px solid #00ff00;
+            background-color: rgba(0, 20, 0, 0.8);
+        }
+
+        .terminal-box-red {
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.4), inset 0 0 15px rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff0000;
+            color: #ff0000;
+            background-color: rgba(20, 0, 0, 0.8);
+        }
+
+        .btn-keypad {
+            transition: all 0.1s;
+        }
+        .btn-keypad:active {
+            transform: scale(0.95);
+            background-color: #00ff00;
+            color: #000;
+        }
+
+        .glitch {
+            animation: glitch-anim 0.2s linear infinite;
+        }
+        @keyframes glitch-anim {
+            0% { transform: translate(0) }
+            20% { transform: translate(-2px, 2px) }
+            40% { transform: translate(-2px, -2px) }
+            60% { transform: translate(2px, 2px) }
+            80% { transform: translate(2px, -2px) }
+            100% { transform: translate(0) }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #001100; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00ff00; 
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col crt-flicker">
+    <div class="scanlines"></div>
+
+    <!-- En-tête -->
+    <header class="p-4 border-b border-green-700 bg-black/80 z-10 flex justify-between items-center">
+        <div class="text-xl md:text-2xl font-bold tracking-widest">
+            > SYSTEME_OS_SEC4 <span class="animate-pulse">_</span>
+        </div>
+        <div class="text-right">
+            <div class="text-sm text-green-600">PROGRÈS DU REDÉMARRAGE</div>
+            <div class="text-xl font-bold" id="progress-text">0 / 12</div>
+        </div>
+    </header>
+
+    <div class="w-full bg-gray-900 h-2 z-10">
+        <div id="progress-bar" class="bg-green-500 h-full transition-all duration-500" style="width: 0%;"></div>
+    </div>
+
+    <!-- Conteneur principal -->
+    <main class="flex-grow flex flex-col md:flex-row p-4 gap-4 z-10 max-w-7xl mx-auto w-full md:h-[calc(100vh-100px)]">
+        
+        <!-- Écran de données (Questions) -->
+        <section class="terminal-box rounded p-4 flex-grow md:w-2/3 flex flex-col md:overflow-hidden relative min-h-[50vh] md:min-h-0" id="data-screen">
+            <div class="border-b border-green-800 pb-2 mb-4 flex justify-between items-center">
+                <h2 id="module-title" class="text-xl md:text-2xl uppercase font-bold text-green-400">CONNEXION...</h2>
+                <span id="module-status" class="text-red-500 font-bold animate-pulse">[HORS-LIGNE]</span>
+            </div>
+            
+            <div id="content-area" class="overflow-y-auto pr-2 flex-grow space-y-6 pb-4">
+                <!-- Le contenu sera injecté ici par JS -->
+                <p>Initialisation du système d'évaluation biogéochimique...</p>
+                <button onclick="startGame()" class="mt-4 px-6 py-3 bg-green-900 text-green-100 border-2 border-green-500 hover:bg-green-800 font-bold w-full md:w-auto cursor-pointer relative z-20">DÉMARRER LA SÉQUENCE</button>
+            </div>
+        </section>
+
+        <!-- Panneau de contrôle (Clavier) -->
+        <section class="md:w-1/3 flex flex-col gap-4 relative pb-8 md:pb-0">
+            <div class="terminal-box rounded p-4 flex-grow flex flex-col items-center justify-center">
+                <div class="text-sm text-green-600 mb-2">ENTREZ LE CODE D'ACCÈS À 3 CHIFFRES</div>
+                
+                <!-- Affichage du code -->
+                <div class="w-full bg-black border-2 border-green-800 rounded h-16 mb-6 flex items-center justify-center text-4xl tracking-[1em] pl-4" id="code-display">
+                    ---
+                </div>
+
+                <!-- Clavier numérique -->
+                <div class="grid grid-cols-3 gap-3 w-full max-w-[250px]">
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(1)">1</button>
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(2)">2</button>
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(3)">3</button>
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(4)">4</button>
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(5)">5</button>
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(6)">6</button>
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(7)">7</button>
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(8)">8</button>
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(9)">9</button>
+                    <button class="btn-keypad border border-red-700 p-4 text-xl bg-red-900/30 rounded hover:bg-red-800 text-red-500" onclick="clearCode()">C</button>
+                    <button class="btn-keypad border border-green-700 p-4 text-2xl bg-green-900/30 rounded hover:bg-green-800" onclick="inputDigit(0)">0</button>
+                    <button class="btn-keypad border border-green-500 p-4 text-xl bg-green-700 text-black font-bold rounded hover:bg-green-500" onclick="verifyCode()">OK</button>
+                </div>
+            </div>
+
+            <!-- Messages système -->
+            <div id="sys-message" class="h-16 terminal-box rounded flex items-center justify-center p-2 text-center text-sm opacity-0 transition-opacity">
+                <!-- Message injecté -->
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- DONNÉES DU JEU ---
+        const gameData = [
+            {
+                title: "Module 1 : Le Pergélisol",
+                lore: "Avertissement : Hausse de température détectée dans les fondations nordiques. Danger d'instabilité. Restaurez les unités de refroidissement du sol.",
+                questions: [
+                    { q: "Comment définit-on scientifiquement le pergélisol?", options: ["1) Un sol qui dégèle complètement chaque été", "2) Un sol gelé durant l'hiver mais dégelé au printemps", "3) Un sol dont la température se maintient à 0°C ou moins pendant au moins 2 ans"] },
+                    { q: "Comment nomme-t-on la couche de sol superficielle, au-dessus du pergélisol, qui dégèle en été?", options: ["1) Le pergélisol continu", "2) Le mollisol", "3) La litière"] },
+                    { q: "Quelle est une conséquence environnementale majeure de la fonte du pergélisol?", options: ["1) Une baisse significative du niveau des océans", "2) La libération de méthane (un puissant gaz à effet de serre)", "3) La diminution de la salinité des océans"] }
+                ],
+                code: "322"
+            },
+            {
+                title: "Module 2 : Énergies (Lithosphère)",
+                lore: "Erreur critique : Générateurs principaux hors-ligne. Les protocoles d'alimentation basés sur la croûte terrestre doivent être réactivés.",
+                questions: [
+                    { q: "Quelle forme d'énergie est extraite de la chaleur interne de la Terre?", options: ["1) L'énergie géothermique", "2) L'énergie des combustibles fossiles", "3) L'énergie nucléaire"] },
+                    { q: "Lequel de ces éléments est un combustible fossile (non renouvelable)?", options: ["1) L'uranium", "2) La biomasse", "3) Le gaz naturel"] },
+                    { q: "Quel est le principal désavantage environnemental de l'énergie nucléaire?", options: ["1) La production de déchets fortement radioactifs difficiles à gérer", "2) L'émission massive de gaz à effet de serre lors de la production", "3) Elle dépend des conditions météorologiques (intermittente)"] }
+                ],
+                code: "131"
+            },
+            {
+                title: "Module 3 : Le Cycle du Carbone",
+                lore: "Taux de toxicité de l'air en augmentation. Les régulateurs du cycle biogéochimique sont désynchronisés.",
+                questions: [
+                    { q: "Quel processus biologique retire le dioxyde de carbone (CO2) de l'atmosphère?", options: ["1) La respiration cellulaire", "2) La photosynthèse", "3) La décomposition de la matière organique"] },
+                    { q: "Quel réservoir naturel emmagasine la plus grande quantité de carbone sur Terre?", options: ["1) La lithosphère (roches carbonatées, sédiments)", "2) L'atmosphère", "3) La biosphère (les êtres vivants)"] },
+                    { q: "Quel processus artificiel ou naturel retourne massivement le carbone des combustibles fossiles dans l'atmosphère?", options: ["1) La dissolution dans l'eau", "2) La combustion", "3) La fossilisation"] }
+                ],
+                code: "212"
+            },
+            {
+                title: "Module 4 : L'Hydrosphère",
+                lore: "Systèmes de filtration d'eau inactifs. Risque de déshydratation de l'équipage. Validez les paramètres de l'enveloppe d'eau de la planète.",
+                questions: [
+                    { q: "Quel pourcentage de l'hydrosphère totale de la Terre est constitué d'eau douce?", options: ["1) Environ 97.5%", "2) Environ 50%", "3) Environ 2.5%"] },
+                    { q: "Où se trouve la très grande majorité de cette eau douce?", options: ["1) Dans les nappes phréatiques (eau souterraine)", "2) Sous forme solide dans les glaciers et calottes glaciaires", "3) Dans les lacs et les rivières"] },
+                    { q: "Qu'est-ce qu'une eau qualifiée de « potable »?", options: ["1) Une eau propre et sécuritaire pour la consommation humaine", "2) Une eau contenant une forte concentration de sels minéraux", "3) Une eau parfaitement pure et chimiquement distillée"] }
+                ],
+                code: "321"
+            },
+            {
+                title: "Module 5 : Le Bassin Versant",
+                lore: "Anomalie d'écoulement détectée. Les vannes hydrographiques ne répondent plus. Analysez la topographie de la région.",
+                questions: [
+                    { q: "Quelle frontière naturelle délimite physiquement un bassin versant?", options: ["1) L'embouchure ou l'estuaire du fleuve", "2) La ligne de partage des eaux (les crêtes des montagnes)", "3) Le niveau moyen des océans"] },
+                    { q: "L'eau dans un bassin versant s'écoule toujours sous l'effet de la gravité. Quel est son sens d'écoulement?", options: ["1) De l'aval vers l'amont", "2) Du nord vers le sud", "3) De l'amont (haut) vers l'aval (bas)"] },
+                    { q: "Lequel de ces facteurs influence fortement la façon dont l'eau circule dans un bassin versant?", options: ["1) Les phases de la lune", "2) La topographie (le relief) et la nature du sol", "3) La salinité de l'eau douce"] }
+                ],
+                code: "232"
+            },
+            {
+                title: "Module 6 : La Salinité",
+                lore: "Alerte : Densité de l'eau hors normes. Les pompes de circulation risquent de s'enrayer. Vérifiez les concentrations de sels dissous.",
+                questions: [
+                    { q: "Quel facteur météorologique a pour effet de faire augmenter la salinité de l'eau de mer dans une région donnée?", options: ["1) Une forte évaporation due à la chaleur", "2) Des précipitations (pluie) abondantes", "3) La fonte massive des glaciers environnants"] },
+                    { q: "Où trouve-t-on généralement de l'eau dite « saumâtre »?", options: ["1) Dans les estuaires, où l'eau douce des fleuves se mélange à l'eau salée de l'océan", "2) Au fond des fosses océaniques, où l'eau est très salée", "3) Dans les lacs glaciaires d'eau pure"] },
+                    { q: "Quelle est la relation entre la salinité et la masse volumique (densité) de l'eau?", options: ["1) Si la salinité augmente, la masse volumique diminue", "2) La salinité n'affecte pas la masse volumique", "3) Si la salinité augmente, la masse volumique augmente"] }
+                ],
+                code: "113"
+            },
+            {
+                title: "Module 7 : Circulation Océanique",
+                lore: "Déséquilibre thermique global imminent. Le système de régulation du climat marin est bloqué.",
+                questions: [
+                    { q: "Qu'est-ce qui génère et dirige principalement les courants marins de surface?", options: ["1) La différence de salinité", "2) La chaleur géothermique sous-marine", "3) Les vents dominants et la rotation de la Terre"] },
+                    { q: "Quels sont les deux facteurs responsables de la formation des courants de profondeur (courants de densité)?", options: ["1) Les marées gravitationnelles et le relief sous-marin", "2) La température et la salinité de l'eau", "3) Les vents violents et la faune marine"] },
+                    { q: "Comment appelle-t-on l'immense boucle de circulation océanique mondiale qui régule le climat terrestre?", options: ["1) La boucle thermohaline", "2) L'effet de Coriolis", "3) Le Gulf Stream global"] }
+                ],
+                code: "321"
+            },
+            {
+                title: "Module 8 : Glaciers et Banquise",
+                lore: "Hausse critique du niveau d'eau détectée au niveau de la mer. Calculez l'impact des masses de glace.",
+                questions: [
+                    { q: "Quelle est la différence fondamentale entre une banquise et un glacier?", options: ["1) La banquise est faite d'eau douce, le glacier d'eau salée", "2) Le glacier se forme sur la terre ferme, la banquise flotte sur l'océan", "3) Il n'y a aucune différence, ce sont deux mots pour la même chose"] },
+                    { q: "La fonte de laquelle de ces masses de glace contribue directement à l'augmentation du niveau des mers?", options: ["1) La fonte des glaciers", "2) La fonte de la banquise", "3) Les deux contribuent également"] },
+                    { q: "Quel est l'impact de la fonte de la banquise sur l'albédo (pouvoir réfléchissant) de la Terre?", options: ["1) L'albédo augmente, ce qui refroidit la planète", "2) L'albédo reste inchangé", "3) L'albédo diminue, ce qui accélère le réchauffement climatique"] }
+                ],
+                code: "213"
+            },
+            {
+                title: "Module 9 : Énergies (Hydrosphère)",
+                lore: "Niveau d'énergie sous le seuil critique. Vous devez exploiter les forces de l'eau pour relancer les dynamos secondaires.",
+                questions: [
+                    { q: "Quelle source d'énergie exploite la force gravitationnelle de la Lune et du Soleil sur les océans?", options: ["1) L'énergie marémotrice", "2) L'énergie hydroélectrique", "3) L'énergie hydrolienne (courants)"] },
+                    { q: "D'où provient l'énergie hydroélectrique classique?", options: ["1) Du mouvement des vagues à la surface de l'océan", "2) De la chaleur des sources thermales sous-marines", "3) Du mouvement de l'eau des rivières, des fleuves et des chutes d'eau"] },
+                    { q: "Quel est l'un des principaux avantages environnementaux de l'hydroélectricité?", options: ["1) La construction de barrages n'a aucun impact sur les écosystèmes locaux", "2) Sa production n'émet pratiquement pas de gaz à effet de serre", "3) C'est une énergie intermittente qui dépend de la météo journalière"] }
+                ],
+                code: "132"
+            },
+            {
+                title: "Module 10 : L'Atmosphère",
+                lore: "Dépressurisation de l'habitacle ! Bouclier anti-radiations inactif. Restaurez les données de la composition atmosphérique.",
+                questions: [
+                    { q: "Dans quelle couche de l'atmosphère se produisent la quasi-totalité des phénomènes météorologiques?", options: ["1) La stratosphère", "2) La mésosphère", "3) La troposphère"] },
+                    { q: "Quel gaz compose la plus grande partie de notre atmosphère (environ 78%)?", options: ["1) Le diazote (N2)", "2) Le dioxygène (O2)", "3) Le dioxyde de carbone (CO2)"] },
+                    { q: "Quelle couche atmosphérique contient la précieuse couche d'ozone qui nous protège des rayons ultraviolets (UV) du Soleil?", options: ["1) La troposphère", "2) La stratosphère", "3) La thermosphère"] }
+                ],
+                code: "312"
+            },
+            {
+                title: "Module 11 : L'Effet de Serre",
+                lore: "Alerte de surchauffe planétaire. Le système de rétention thermique s'emballe. Identifiez les causes de l'effet de serre renforcé.",
+                questions: [
+                    { q: "L'effet de serre est-il, à la base, un phénomène d'origine humaine ou naturelle?", options: ["1) Exclusivement humaine", "2) Naturelle; il est essentiel car il maintient une température viable sur Terre", "3) C'est un phénomène naturel mais qui n'existe qu'aux pôles"] },
+                    { q: "Quel est le principal gaz à effet de serre (GES) dont l'augmentation rapide est causée par les activités humaines?", options: ["1) Le méthane (CH4)", "2) Le dioxyde de carbone (CO2)", "3) La vapeur d'eau (H2O)"] },
+                    { q: "Lors de l'effet de serre, quel type de rayonnement émis par la Terre est piégé par les GES, réchauffant ainsi l'atmosphère?", options: ["1) Les rayons infrarouges (chaleur)", "2) Les rayons ultraviolets (UV)", "3) La lumière visible"] }
+                ],
+                code: "221"
+            },
+            {
+                title: "Module 12 : Énergies (Atmosphère)",
+                lore: "Dernier module hors-ligne. Les antennes de communication extérieures nécessitent une alimentation d'origine atmosphérique. Réussissez ceci pour fuir la station.",
+                questions: [
+                    { q: "Sur quel phénomène naturel se base la production d'énergie éolienne?", options: ["1) Le mouvement de l'air (le vent)", "2) Le rayonnement lumineux", "3) La chaleur de l'air chaud"] },
+                    { q: "Quel type de ressource est converti en électricité par des cellules photovoltaïques?", options: ["1) L'énergie mécanique du vent", "2) La chaleur résiduelle de l'atmosphère", "3) Le rayonnement solaire"] },
+                    { q: "Quel est un désavantage commun à l'énergie solaire et à l'énergie éolienne?", options: ["1) Elles produisent une grande quantité de déchets radioactifs", "2) Ce sont des énergies non renouvelables à très court terme", "3) Elles sont intermittentes (dépendent de l'ensoleillement ou du vent)"] }
+                ],
+                code: "133"
+            }
+        ];
+
+        // --- ÉTAT DU JEU ---
+        let currentLevel = 0;
+        let currentInput = "";
+        let gameActive = false;
+
+        // --- ÉLÉMENTS DU DOM ---
+        const contentArea = document.getElementById('content-area');
+        const moduleTitle = document.getElementById('module-title');
+        const moduleStatus = document.getElementById('module-status');
+        const codeDisplay = document.getElementById('code-display');
+        const sysMessage = document.getElementById('sys-message');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+
+        // --- FONCTIONS ---
+        
+        // Démarrer le jeu
+        function startGame() {
+            gameActive = true;
+            renderLevel();
+            playSound('start');
+        }
+
+        // Afficher le niveau actuel
+        function renderLevel() {
+            if (currentLevel >= gameData.length) {
+                showVictory();
+                return;
+            }
+
+            const level = gameData[currentLevel];
+            moduleTitle.innerText = level.title;
+            moduleStatus.innerText = "[VERROUILLÉ]";
+            moduleStatus.className = "text-red-500 font-bold animate-pulse";
+            
+            // Mise à jour de la progression
+            progressBar.style.width = `${(currentLevel / gameData.length) * 100}%`;
+            progressText.innerText = `${currentLevel} / ${gameData.length}`;
+
+            // Générer le HTML des questions
+            let questionsHtml = `
+                <div class="bg-gray-800 p-3 rounded border-l-4 border-yellow-500 mb-6 font-bold text-yellow-400">
+                    <span class="animate-pulse">></span> ${level.lore}
+                </div>
+                <p class="mb-4 text-sm italic opacity-80">Trouvez le bon numéro de l'option pour chaque question. La combinaison des 3 bonnes options forme votre code d'accès.</p>
+            `;
+
+            level.questions.forEach((qObj, index) => {
+                questionsHtml += `
+                    <div class="mb-6 p-4 border border-green-800 rounded bg-black/40">
+                        <p class="font-bold text-lg mb-3 text-green-300">Q${index + 1}: ${qObj.q}</p>
+                        <div class="space-y-2">
+                            ${qObj.options.map(opt => `<div class="p-2 border border-gray-700 rounded text-sm text-gray-300 hover:border-green-600 hover:text-green-400 transition-colors">${opt}</div>`).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            contentArea.innerHTML = questionsHtml;
+            contentArea.scrollTop = 0;
+            clearCode();
+        }
+
+        // Clavier numérique
+        function inputDigit(digit) {
+            if (!gameActive) return;
+            playSound('click');
+            if (currentInput.length < 3) {
+                currentInput += digit;
+                updateDisplay();
+            }
+        }
+
+        function clearCode() {
+            if (!gameActive) return;
+            playSound('click');
+            currentInput = "";
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            let displayString = currentInput.padEnd(3, '-');
+            codeDisplay.innerText = displayString.split('').join(' ');
+        }
+
+        // Vérification du code
+        function verifyCode() {
+            if (!gameActive || currentInput.length !== 3) return;
+
+            const correctCode = gameData[currentLevel].code;
+
+            if (currentInput === correctCode) {
+                // Succès
+                playSound('success');
+                sysMessage.innerHTML = "<span class='text-green-400 font-bold text-lg'>ACCÈS AUTORISÉ. DÉVERROUILLAGE...</span>";
+                sysMessage.className = "h-16 terminal-box rounded flex items-center justify-center p-2 text-center text-sm opacity-100 transition-opacity";
+                
+                moduleStatus.innerText = "[EN LIGNE]";
+                moduleStatus.className = "text-green-500 font-bold";
+                document.getElementById('data-screen').classList.add('glitch');
+
+                setTimeout(() => {
+                    document.getElementById('data-screen').classList.remove('glitch');
+                    sysMessage.style.opacity = '0';
+                    currentLevel++;
+                    renderLevel();
+                }, 1500);
+
+            } else {
+                // Échec
+                playSound('error');
+                sysMessage.innerHTML = "<span class='text-red-500 font-bold text-lg'>CODE INCORRECT. ACCÈS REFUSÉ.</span>";
+                sysMessage.className = "h-16 terminal-box-red rounded flex items-center justify-center p-2 text-center text-sm opacity-100 transition-opacity glitch";
+                
+                setTimeout(() => {
+                    sysMessage.style.opacity = '0';
+                    sysMessage.classList.remove('terminal-box-red', 'glitch');
+                    sysMessage.classList.add('terminal-box');
+                    clearCode();
+                }, 1500);
+            }
+        }
+
+        // Écran de victoire
+        function showVictory() {
+            gameActive = false;
+            progressBar.style.width = `100%`;
+            progressText.innerText = `12 / 12`;
+            
+            moduleTitle.innerText = "MISSION ACCOMPLIE";
+            moduleStatus.innerText = "[SYSTÈMES RESTAURÉS]";
+            moduleStatus.className = "text-blue-500 font-bold animate-pulse";
+
+            contentArea.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full text-center space-y-6">
+                    <div class="text-6xl text-green-500 mb-4">★</div>
+                    <h2 class="text-3xl font-bold text-white">ÉVASION RÉUSSIE</h2>
+                    <p class="text-lg">Tous les modules de survie (Lithosphère, Hydrosphère, Atmosphère) sont en ligne.</p>
+                    <p class="text-green-300 border border-green-500 p-4 bg-green-900/20">
+                        Excellente révision ! Vous maîtrisez les concepts de base pour votre examen de Science de secondaire 4.
+                    </p>
+                    <button onclick="location.reload()" class="mt-8 px-6 py-3 bg-green-700 text-black font-bold rounded hover:bg-green-500 transition-colors">
+                        REDÉMARRER LA SIMULATION
+                    </button>
+                </div>
+            `;
+            codeDisplay.innerText = "ACC";
+            playSound('win');
+        }
+
+        // --- GÉNÉRATEUR AUDIO (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            if (type === 'click') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.05);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } 
+            else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            }
+            else if (type === 'success') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.1);
+                osc.frequency.setValueAtTime(1200, audioCtx.currentTime + 0.2);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+            }
+            else if (type === 'start') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.5);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            }
+            else if (type === 'win') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime); // A4
+                osc.frequency.setValueAtTime(554, audioCtx.currentTime + 0.2); // C#5
+                osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.4); // E5
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.6); // A5
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.5);
+            }
+        }
+    </script>
+</body>
+</html>
